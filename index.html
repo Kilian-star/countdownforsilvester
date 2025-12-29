@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Silvester Countdown 🎆</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: linear-gradient(to top, #000428, #004e92);
+        font-family: 'Arial', sans-serif;
+        color: gold;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+    }
+    #countdown {
+        position: absolute;
+        top: 20%;
+        font-size: 4rem;
+        font-weight: bold;
+        text-align: center;
+        z-index: 10;
+        transition: transform 0.2s, color 0.2s;
+    }
+</style>
+</head>
+<body>
+<div id="countdown">Lädt...</div>
+<canvas id="confettiCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('confettiCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+const countdownElement = document.getElementById('countdown');
+
+let confettiParticles = [];
+let isNewYear = false;
+
+// Konfetti-Teilchen
+class Confetti {
+    constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * -canvas.height;
+        this.size = 5 + Math.random() * 10;
+        this.speedY = 2 + Math.random() * 3;
+        this.speedX = Math.random() * 2 - 1;
+        this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+        this.rotation = Math.random() * 360;
+        this.rotationSpeed = Math.random() * 10 - 5;
+    }
+    update() {
+        this.y += this.speedY;
+        this.x += this.speedX;
+        this.rotation += this.rotationSpeed;
+        if (this.y > canvas.height) {
+            this.y = -this.size;
+            this.x = Math.random() * canvas.width;
+        }
+    }
+    draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation * Math.PI / 180);
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-this.size/2, -this.size/2, this.size, this.size);
+        ctx.restore();
+    }
+}
+
+function createConfetti(count = 200) {
+    confettiParticles = [];
+    for(let i=0; i<count; i++) {
+        confettiParticles.push(new Confetti());
+    }
+}
+
+function animateConfetti() {
+    if(!isNewYear) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    confettiParticles.forEach(p => {
+        p.update();
+        p.draw();
+    });
+    requestAnimationFrame(animateConfetti);
+}
+
+function updateCountdown() {
+    const now = new Date();
+    const currentYear = now.getFullYear();
+    const newYear = new Date(`January 1, ${currentYear + 1} 00:00:00`);
+    const diff = newYear - now;
+
+    if(diff <= 0) {
+        countdownElement.textContent = "Frohes Neues Jahr! 🎉🥳";
+        countdownElement.style.transform = "scale(2)";
+        isNewYear = true;
+        createConfetti();
+        animateConfetti();
+        clearInterval(interval);
+        return;
+    }
+
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+    const minutes = Math.floor((diff / (1000 * 60)) % 60);
+    const seconds = Math.floor((diff / 1000) % 60);
+
+    countdownElement.textContent = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+
+    // Letzte 10 Sekunden Effekt
+    if(days === 0 && hours === 0 && minutes === 0 && seconds <= 10) {
+        countdownElement.style.transform = "scale(1.5)";
+        countdownElement.style.color = "orange";
+    } else {
+        countdownElement.style.transform = "scale(1)";
+        countdownElement.style.color = "gold";
+    }
+}
+
+updateCountdown();
+const interval = setInterval(updateCountdown, 1000);
+
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
